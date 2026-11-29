@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cognitive Digital Twin — Rym</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts : Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bgMain: '#F4F5F7',
+            cardBg: '#FFFFFF',
+            navDark: '#3F4246',
+            textPrimary: '#18181B',
+            textSecondary: '#52525B',
+            borderSubtle: '#E4E4E7',
+          },
+          boxShadow: {
+            card: '0 4px 20px -2px rgba(0, 0, 0, 0.04), 0 1px 3px 0 rgba(0, 0, 0, 0.02)',
+            nav: '0 10px 30px -5px rgba(0, 0, 0, 0.18)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Fond grille subtile */
+    body {
+      background-color: #F4F5F7;
+      color: #18181B;
+      background-image: 
+        linear-gradient(to right, rgba(0, 0, 0, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Transitions fluides SVG & Jauges */
+    .chart-path {
+      transition: d 0.65s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    .chart-area {
+      transition: d 0.65s cubic-bezier(0.22, 1, 0.36, 1), fill 0.4s ease;
+    }
+    .progress-bar-fill {
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-zinc-900 selection:text-white pb-16">
+
+  <!-- =====================================================================
+       BARRE DE NAVIGATION SUPÉRIEURE FLOTTANTE EN PILULE
+  ====================================================================== -->
+  <header class="sticky top-4 z-50 px-4 sm:px-6">
+    <nav class="max-w-5xl mx-auto bg-[#3F4246]/95 backdrop-blur-md text-white rounded-full px-3 py-2 shadow-nav border border-white/10 flex items-center justify-between gap-2">
+      
+      <!-- Identité à gauche : Badge noir 'RM' + Rym / AI • Data • Digital Twin -->
+      <a href="https://rymm-maker.github.io/portfolio/" class="flex items-center gap-3 pl-1 pr-2 group shrink-0">
+        <div class="w-10 h-10 rounded-full bg-[#111214] flex items-center justify-center font-bold text-sm tracking-tight text-white border border-white/15 group-hover:scale-105 transition-transform">
+          RM
+        </div>
+        <div class="hidden sm:flex flex-col leading-tight">
+          <span class="text-sm font-semibold text-white">Rym</span>
+          <span class="text-[11px] text-zinc-300 tracking-wide">AI • Data • Digital Twin</span>
+        </div>
+      </a>
+
+      <!-- Liens centraux + Retour Portfolio -->
+      <div class="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs lg:text-[13px] font-medium text-zinc-200">
+        <a href="#concept" data-i18n="nav_concept" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors">Concept</a>
+        <a href="#architecture" data-i18n="nav_arch" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors">Architecture</a>
+        <a href="#simulator" data-i18n="nav_sim" class="px-3 py-1.5 rounded-full bg-white/15 text-white transition-colors">Simulateur</a>
+        <a href="#roadmap" data-i18n="nav_roadmap" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors">Roadmap</a>
+        <span class="text-white/20 mx-0.5">|</span>
+        <a href="https://rymm-maker.github.io/portfolio/" data-i18n="nav_portfolio" class="px-3 py-1.5 rounded-full text-zinc-200 hover:bg-white/10 hover:text-white transition-colors">← Portfolio</a>
+      </div>
+
+      <!-- Actions à droite : Lien mobile Portfolio + Toggle FR / EN -->
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="https://rymm-maker.github.io/portfolio/" 
+           data-i18n="nav_portfolio"
+           class="md:hidden flex items-center bg-[#2E3135] hover:bg-[#232629] text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/10 transition-colors">
+          ← Portfolio
+        </a>
+
+        <!-- Toggle FR / EN (pilule blanche active) -->
+        <div class="bg-[#2E3135] p-1 rounded-full flex items-center border border-white/10" role="group" aria-label="Language switch">
+          <button id="btn-fr" onclick="setLanguage('fr')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition-all bg-white text-[#18181B] shadow-sm">
+            FR
+          </button>
+          <button id="btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition-all text-zinc-300 hover:text-white">
+            EN
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- =====================================================================
+       CONTENU PRINCIPAL
+  ====================================================================== -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 space-y-12">
+
+    <!-- 1. HERO SECTION -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#52525B]">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E4E4E7] text-[#18181B] shadow-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span data-i18n="hero_meta">2026 • R&amp;D &amp; Architecture IA — Par Rym</span>
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#18181B] leading-[1.15]" data-i18n="hero_title">
+        Cognitive Digital Twin : Second Cerveau × Jumeau Numérique
+      </h1>
+
+      <p class="text-base sm:text-lg text-[#52525B] max-w-3xl leading-relaxed" data-i18n="hero_subtitle">
+        Modélisation prédictive de l'état cognitif, graphe de connaissances dynamique et simulation de scénarios What-If.
+      </p>
+
+      <!-- Badges/Tags technos -->
+      <div class="flex flex-wrap gap-2 pt-2">
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">LLM &amp; RAG</span>
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">Digital Twin</span>
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">Time-Series</span>
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">Knowledge Graph</span>
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">MLOps</span>
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">GitHub Pages</span>
+      </div>
+    </section>
+
+    <!-- 2. SECTION CONCEPT (Carte en 3 colonnes Contexte / Approche Hybride / Valeur Ajoutée) -->
+    <section id="concept" class="bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 shadow-card space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 pb-5">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-[#18181B]" data-i18n="concept_title">
+            La convergence Second Cerveau × Jumeau Numérique
+          </h2>
+          <p class="text-sm text-[#52525B] mt-1" data-i18n="concept_desc">
+            Passer d'un système de prise de notes statique à une réplique dynamique et prédictive de l'activité intellectuelle.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F4F4F5] text-[#52525B] border border-[#E4E4E7]">Cognitive Modeling</span>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F4F4F5] text-[#52525B] border border-[#E4E4E7]">Predictive AI</span>
+        </div>
+      </div>
+
+      <!-- Grille 3 Colonnes -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-1">
+        <!-- Colonne 1 : Contexte -->
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400" data-i18n="col1_label">01 • CONTEXTE</span>
+          </div>
+          <h3 class="text-base font-semibold text-[#18181B]" data-i18n="col1_title">Limites du Second Cerveau</h3>
+          <p class="text-sm text-[#52525B] leading-relaxed" data-i18n="col1_body">
+            Les outils classiques (Obsidian, Notion, RAG statique) excellent pour stocker et retrouver des notes, mais restent purement passifs : ils ignorent le facteur temps, l'énergie cognitive disponible et l'évolution réelle des projets.
+          </p>
+        </div>
+
+        <!-- Colonne 2 : Approche Hybride -->
+        <div class="space-y-2.5 md:border-l md:border-zinc-100 md:pl-6">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400" data-i18n="col2_label">02 • APPROCHE HYBRIDE</span>
+          </div>
+          <h3 class="text-base font-semibold text-[#18181B]" data-i18n="col2_title">Modélisation Temporelle &amp; Graphe</h3>
+          <p class="text-sm text-[#52525B] leading-relaxed" data-i18n="col2_body">
+            Coupler un graphe de connaissances sémantique aux principes d'un Digital Twin industriel : chaque note, commit et session de travail alimente des séries temporelles (LSTM/Transformer) modélisant la charge mentale et la vélocité.
+          </p>
+        </div>
+
+        <!-- Colonne 3 : Valeur Ajoutée -->
+        <div class="space-y-2.5 md:border-l md:border-zinc-100 md:pl-6">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400" data-i18n="col3_label">03 • VALEUR AJOUTÉE</span>
+          </div>
+          <h3 class="text-base font-semibold text-[#18181B]" data-i18n="col3_title">Anticipation &amp; Décision What-If</h3>
+          <p class="text-sm text-[#52525B] leading-relaxed" data-i18n="col3_body">
+            Détecter précocement les dérives (dispersion multi-projets, risque de surcharge) et simuler l'impact d'une décision avant de l'exécuter, appuyé par un agent LLM aligné sur l'historique personnel.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SECTION ARCHITECTURE TECHNIQUE (Schéma visuel en 4 étapes connectées) -->
+    <section id="architecture" class="bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 shadow-card space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 pb-5">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-[#18181B]" data-i18n="arch_title">
+            Architecture Technique End-to-End
+          </h2>
+          <p class="text-sm text-[#52525B] mt-1" data-i18n="arch_desc">
+            Pipeline hybride combinant traitement asynchrone MLOps et restitution interactive légère sur GitHub Pages.
+          </p>
+        </div>
+        <span class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-medium bg-[#F4F4F5] text-[#18181B] border border-[#E4E4E7]">
+          4-Stage Pipeline
+        </span>
+      </div>
+
+      <!-- 4 Briques Connectées -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative pt-2">
+        
+        <!-- Brique 1 -->
+        <div class="relative bg-[#FAFAFA] rounded-[16px] border border-[#E4E4E7] p-5 flex flex-col justify-between hover:border-zinc-300 transition-colors">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-[#18181B] text-white flex items-center justify-center text-xs font-bold">01</span>
+              <span class="text-[11px] font-medium text-zinc-400">DATA LAYER</span>
+            </div>
+            <h3 class="text-base font-semibold text-[#18181B]" data-i18n="brick1_title">Ingestion &amp; Signaux</h3>
+            <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="brick1_desc">
+              Collecte automatisée des notes Markdown, commits Git, logs d'activité et métriques temporelles de focus/temps.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-zinc-200/70 flex flex-wrap gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">Markdown</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">Git Logs</span>
+          </div>
+          <!-- Connecteur flèche desktop -->
+          <div class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white border border-[#E4E4E7] items-center justify-center text-zinc-400 text-xs shadow-xs">
+            →
+          </div>
+        </div>
+
+        <!-- Brique 2 -->
+        <div class="relative bg-[#FAFAFA] rounded-[16px] border border-[#E4E4E7] p-5 flex flex-col justify-between hover:border-zinc-300 transition-colors">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-[#18181B] text-white flex items-center justify-center text-xs font-bold">02</span>
+              <span class="text-[11px] font-medium text-zinc-400">MODELING</span>
+            </div>
+            <h3 class="text-base font-semibold text-[#18181B]" data-i18n="brick2_title">Représentation &amp; Modélisation</h3>
+            <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="brick2_desc">
+              Indexation vectorielle (Embeddings), construction du Graphe de connaissances et encodage séquentiel LSTM / Transformer.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-zinc-200/70 flex flex-wrap gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">Embeddings</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">LSTM/Transformer</span>
+          </div>
+          <!-- Connecteur flèche desktop -->
+          <div class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white border border-[#E4E4E7] items-center justify-center text-zinc-400 text-xs shadow-xs">
+            →
+          </div>
+        </div>
+
+        <!-- Brique 3 -->
+        <div class="relative bg-[#FAFAFA] rounded-[16px] border border-[#E4E4E7] p-5 flex flex-col justify-between hover:border-zinc-300 transition-colors">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-[#18181B] text-white flex items-center justify-center text-xs font-bold">03</span>
+              <span class="text-[11px] font-medium text-zinc-400">INFERENCE</span>
+            </div>
+            <h3 class="text-base font-semibold text-[#18181B]" data-i18n="brick3_title">Moteur de Simulation &amp; Agent</h3>
+            <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="brick3_desc">
+              Prédiction d'état cognitif à N semaines, détection d'anomalies de charge et agent LLM aligné sur le graphe personnel.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-zinc-200/70 flex flex-wrap gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">What-If Engine</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">GraphRAG</span>
+          </div>
+          <!-- Connecteur flèche desktop -->
+          <div class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white border border-[#E4E4E7] items-center justify-center text-zinc-400 text-xs shadow-xs">
+            →
+          </div>
+        </div>
+
+        <!-- Brique 4 -->
+        <div class="relative bg-[#FAFAFA] rounded-[16px] border border-[#E4E4E7] p-5 flex flex-col justify-between hover:border-zinc-300 transition-colors">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-[#18181B] text-white flex items-center justify-center text-xs font-bold">04</span>
+              <span class="text-[11px] font-medium text-zinc-400">SERVING</span>
+            </div>
+            <h3 class="text-base font-semibold text-[#18181B]" data-i18n="brick4_title">Déploiement Hybride</h3>
+            <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="brick4_desc">
+              Pipeline automatisé CI/CD générant les états pré-calculés exposés sur une interface statique légère sur GitHub Pages.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-zinc-200/70 flex flex-wrap gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">CI/CD</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#E4E4E7] text-zinc-600">GitHub Pages</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 4. SECTION DÉMO INTERACTIVE : SIMULATEUR 'WHAT-IF' -->
+    <section id="simulator" class="bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 shadow-card space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 pb-5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl sm:text-2xl font-bold text-[#18181B]" data-i18n="sim_title">
+              Simulateur Interactif « What-If »
+            </h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-900 text-white" data-i18n="sim_live_badge">
+              Démo Live
+            </span>
+          </div>
+          <p class="text-sm text-[#52525B] mt-1" data-i18n="sim_desc">
+            Testez l'impact d'une décision sur la trajectoire cognitive et la vélocité de livraison sur un horizon de 6 semaines.
+          </p>
+        </div>
+      </div>
+
+      <!-- Boutons de sélection de scénario -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3" role="tablist">
+        <button id="scen-btn-0" onclick="selectScenario(0)" class="text-left p-4 rounded-2xl border-2 border-[#18181B] bg-[#FAFAFA] transition-all shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600" data-i18n="scen0_tag">SCÉNARIO 01 • OPTIMAL</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <div class="text-sm font-semibold text-[#18181B]" data-i18n="scen0_title">État Nominal (Rythme équilibré)</div>
+        </button>
+
+        <button id="scen-btn-1" onclick="selectScenario(1)" class="text-left p-4 rounded-2xl border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] transition-all">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600" data-i18n="scen1_tag">SCÉNARIO 02 • INTENSIF</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          </div>
+          <div class="text-sm font-semibold text-[#18181B]" data-i18n="scen1_title">Sprint R&amp;D IA intensif (+12h/sem sur un modèle LLM)</div>
+        </button>
+
+        <button id="scen-btn-2" onclick="selectScenario(2)" class="text-left p-4 rounded-2xl border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] transition-all">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600" data-i18n="scen2_tag">SCÉNARIO 03 • CRITIQUE</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          </div>
+          <div class="text-sm font-semibold text-[#18181B]" data-i18n="scen2_title">Dispersion multi-projets (4 sujets en parallèle)</div>
+        </button>
+      </div>
+
+      <!-- Corps du Simulateur : Graphique SVG à gauche + Métriques & Recommandation IA à droite -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 items-stretch">
+        
+        <!-- Graphique SVG (7 colonnes) -->
+        <div class="lg:col-span-7 bg-[#FAFAFA] rounded-[16px] border border-[#E4E4E7] p-5 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <span class="text-xs font-semibold text-[#18181B]" data-i18n="chart_header">Projection Temporelle (6 Semaines)</span>
+            <div class="flex items-center gap-4 text-xs">
+              <span class="flex items-center gap-1.5 text-[#52525B]">
+                <span id="legend-load-dot" class="w-2.5 h-2.5 rounded-full bg-[#18181B]"></span>
+                <span data-i18n="legend_load">Charge Cognitive</span>
+              </span>
+              <span class="flex items-center gap-1.5 text-[#52525B]">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span data-i18n="legend_vel">Vélocité de Livraison</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Canvas SVG Responsive -->
+          <div class="w-full overflow-hidden">
+            <svg id="twin-chart" viewBox="0 0 540 230" class="w-full h-auto select-none">
+              <defs>
+                <linearGradient id="loadGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#18181B" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#18181B" stop-opacity="0.0" />
+                </linearGradient>
+                <linearGradient id="velGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+
+              <!-- Lignes horizontales de grille (100%, 75%, 50%, 25%) -->
+              <g stroke="#E4E4E7" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="45" y1="25" x2="515" y2="25" />
+                <line x1="45" y1="68" x2="515" y2="68" />
+                <line x1="45" y1="111" x2="515" y2="111" />
+                <line x1="45" y1="154" x2="515" y2="154" />
+              </g>
+              <!-- Axe X -->
+              <line x1="45" y1="195" x2="515" y2="195" stroke="#D4D4D8" stroke-width="1.2" />
+
+              <!-- Labels Axe Y -->
+              <g fill="#71717A" font-size="10" font-family="Inter, sans-serif" text-anchor="end">
+                <text x="36" y="29">100%</text>
+                <text x="36" y="72">75%</text>
+                <text x="36" y="115">50%</text>
+                <text x="36" y="158">25%</text>
+                <text x="36" y="198">0%</text>
+              </g>
+
+              <!-- Labels Axe X (S1 à S6) -->
+              <g id="chart-x-labels" fill="#71717A" font-size="11" font-weight="500" font-family="Inter, sans-serif" text-anchor="middle">
+                <text x="60" y="216">S1</text>
+                <text x="148" y="216">S2</text>
+                <text x="236" y="216">S3</text>
+                <text x="324" y="216">S4</text>
+                <text x="412" y="216">S5</text>
+                <text x="500" y="216">S6</text>
+              </g>
+
+              <!-- Aires sous les courbes -->
+              <path id="area-vel" class="chart-area" fill="url(#velGrad)" d="" />
+              <path id="area-load" class="chart-area" fill="url(#loadGrad)" d="" />
+
+              <!-- Courbe Vélocité -->
+              <path id="line-vel" class="chart-path" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="" />
+
+              <!-- Courbe Charge Cognitive -->
+              <path id="line-load" class="chart-path" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="" />
+
+              <!-- Points de données (générés/mis à jour en JS) -->
+              <g id="dots-vel"></g>
+              <g id="dots-load"></g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Indicateurs Clés & Recommandation IA (5 colonnes) -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+          
+          <!-- Jauges KPI -->
+          <div class="bg-[#FAFAFA] rounded-[16px] border border-[#E4E4E7] p-5 space-y-4">
+            <!-- KPI 1 : Indice de Focus -->
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1.5">
+                <span class="text-[#52525B]" data-i18n="kpi_focus">Indice de Focus</span>
+                <span id="val-focus" class="font-bold text-[#18181B]">88%</span>
+              </div>
+              <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+                <div id="bar-focus" class="progress-bar-fill h-full bg-emerald-500 rounded-full" style="width: 88%"></div>
+              </div>
+            </div>
+
+            <!-- KPI 2 : Risque de Surcharge -->
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1.5">
+                <span class="text-[#52525B]" data-i18n="kpi_risk">Risque de Surcharge</span>
+                <span id="val-risk" class="font-bold text-emerald-600">Faible (18%)</span>
+              </div>
+              <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+                <div id="bar-risk" class="progress-bar-fill h-full bg-emerald-500 rounded-full" style="width: 18%"></div>
+              </div>
+            </div>
+
+            <!-- KPI 3 : Connexions de Graphe -->
+            <div class="pt-1 flex items-center justify-between border-t border-zinc-200/70">
+              <span class="text-xs font-medium text-[#52525B]" data-i18n="kpi_graph">Connexions de Graphe activées</span>
+              <span id="val-graph" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-white border border-[#E4E4E7] text-[#18181B]">
+                42 nœuds liés
+              </span>
+            </div>
+          </div>
+
+          <!-- Recommandation du Jumeau IA -->
+          <div class="bg-[#18181B] text-white rounded-[16px] p-5 space-y-2.5 shadow-xs flex-1 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span data-i18n="ai_rec_header">Recommandation du Jumeau IA</span>
+              </span>
+              <span class="text-[10px] font-mono text-zinc-400">RYM-TWIN v1.0</span>
+            </div>
+            <p id="ai-rec-text" class="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
+              Trajectoire stable. La bande passante cognitive permet de consolider les notes d'architecture Data/IA et de maintenir une vélocité régulière sans dette technique.
+            </p>
+            <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
+              <span data-i18n="ai_action_label">Action suggérée :</span>
+              <span id="ai-action-val" class="font-medium text-white">Maintenir 2 blocs Deep Work / jour</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SECTION ROADMAP & APPLICATIONS -->
+    <section id="roadmap" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Roadmap (7 colonnes) -->
+      <div class="lg:col-span-7 bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 shadow-card space-y-5">
+        <div class="border-b border-zinc-100 pb-4">
+          <h2 class="text-xl font-bold text-[#18181B]" data-i18n="road_title">Roadmap &amp; État d'Avancement</h2>
+          <p class="text-sm text-[#52525B] mt-1" data-i18n="road_desc">Développement itératif orienté production et observabilité.</p>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Phase 1 -->
+          <div class="p-4 rounded-2xl bg-[#FAFAFA] border border-[#E4E4E7] flex items-start gap-3.5">
+            <span class="text-base mt-0.5" aria-hidden="true">✅</span>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-semibold text-[#18181B]" data-i18n="phase1_title">Phase 1 : Graphe de Connaissances &amp; Ingestion</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200" data-i18n="status_done">Terminé</span>
+              </div>
+              <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="phase1_desc">
+                Structuration des notes Markdown, extraction d'entités, génération d'embeddings et synchronisation automatisée des logs d'activité Git.
+              </p>
+            </div>
+          </div>
+
+          <!-- Phase 2 -->
+          <div class="p-4 rounded-2xl bg-[#FAFAFA] border border-[#E4E4E7] flex items-start gap-3.5">
+            <span class="text-base mt-0.5" aria-hidden="true">🔄</span>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-semibold text-[#18181B]" data-i18n="phase2_title">Phase 2 : Modèle Temporel LSTM / Transformer</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200" data-i18n="status_wip">En cours</span>
+              </div>
+              <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="phase2_desc">
+                Entraînement sur séries temporelles multivariées pour modéliser la charge cognitive, détecter les dérives et calibrer les prédictions à 6 semaines.
+              </p>
+            </div>
+          </div>
+
+          <!-- Phase 3 -->
+          <div class="p-4 rounded-2xl bg-[#FAFAFA] border border-[#E4E4E7] flex items-start gap-3.5">
+            <span class="text-base mt-0.5" aria-hidden="true">📅</span>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-semibold text-[#18181B]" data-i18n="phase3_title">Phase 3 : Simulateur What-If &amp; Agent Public</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-700 border border-zinc-200" data-i18n="status_next">Planifié</span>
+              </div>
+              <p class="text-xs text-[#52525B] leading-relaxed" data-i18n="phase3_desc">
+                Déploiement de l'agent conversationnel GraphRAG sur interface statique GitHub Pages avec mode démo interactif pour recruteurs et clients.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cas d'usage & Applications (5 colonnes) -->
+      <div class="lg:col-span-5 bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 shadow-card flex flex-col justify-between space-y-6">
+        <div class="space-y-5">
+          <div class="border-b border-zinc-100 pb-4">
+            <h2 class="text-xl font-bold text-[#18181B]" data-i18n="apps_title">Applications Concrètes</h2>
+            <p class="text-sm text-[#52525B] mt-1" data-i18n="apps_desc">Du pilotage personnel au transfert de savoir en entreprise.</p>
+          </div>
+
+          <ul class="space-y-4">
+            <li class="space-y-1">
+              <div class="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#18181B]"></span>
+                <span data-i18n="app1_title">Productivité &amp; R&amp;D Personnelle</span>
+              </div>
+              <p class="text-xs text-[#52525B] pl-3.5 leading-relaxed" data-i18n="app1_desc">
+                Arbitrer entre apprentissage profond (IA/Data) et exécution projet tout en préservant l'équilibre cognitif.
+              </p>
+            </li>
+
+            <li class="space-y-1">
+              <div class="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#18181B]"></span>
+                <span data-i18n="app2_title">Gestion de Projets Complexes</span>
+              </div>
+              <p class="text-xs text-[#52525B] pl-3.5 leading-relaxed" data-i18n="app2_desc">
+                Anticiper les goulots d'étranglement techniques et simuler l'ajout de nouvelles briques fonctionnelles avant engagement.
+              </p>
+            </li>
+
+            <li class="space-y-1">
+              <div class="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#18181B]"></span>
+                <span data-i18n="app3_title">Capitalisation de Savoir (Enterprise Twin)</span>
+              </div>
+              <p class="text-xs text-[#52525B] pl-3.5 leading-relaxed" data-i18n="app3_desc">
+                Modéliser l'expertise technique d'une équipe Data/IA pour accélérer l'onboarding et éviter la perte de connaissances critiques.
+              </p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="pt-4 border-t border-zinc-100">
+          <a href="https://rymm-maker.github.io/portfolio/#contact" 
+             class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#18181B] hover:bg-zinc-800 text-white text-xs font-semibold transition-colors">
+            <span data-i18n="apps_cta">Retourner sur mon Portfolio →</span>
+          </a>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       FOOTER SOBRE SIGNÉ RYM
+  ====================================================================== -->
+  <footer class="max-w-5xl mx-auto px-4 sm:px-6 mt-14 pt-6 border-t border-[#E4E4E7] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#52525B]">
+    <div class="flex items-center gap-2">
+      <span class="font-semibold text-[#18181B]">Rym</span>
+      <span>•</span>
+      <span data-i18n="footer_sub">Cognitive Digital Twin Case Study</span>
+    </div>
+
+    <div class="flex items-center gap-4 font-medium">
+      <a href="https://rymm-maker.github.io/portfolio/" data-i18n="footer_portfolio" class="hover:text-[#18181B] transition-colors">
+        ← Portfolio principal
+      </a>
+      <a href="https://github.com/rymm-maker" target="_blank" rel="noopener noreferrer" class="hover:text-[#18181B] transition-colors">
+        GitHub ↗
+      </a>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       SCRIPT JAVASCRIPT : TRADUCTION FR/EN + SIMULATEUR INTERACTIF
+  ====================================================================== -->
+  <script>
+    // État global
+    let currentLang = 'fr';
+    let currentScenario = 0;
+
+    // Dictionnaire de traduction complet FR / EN
+    const i18n = {
+      fr: {
+        nav_concept: 'Concept',
+        nav_arch: 'Architecture',
+        nav_sim: 'Simulateur',
+        nav_roadmap: 'Roadmap',
+        nav_portfolio: '← Portfolio',
+        hero_meta: '2026 • R&D & Architecture IA — Par Rym',
+        hero_title: 'Cognitive Digital Twin : Second Cerveau × Jumeau Numérique',
+        hero_subtitle: "Modélisation prédictive de l'état cognitif, graphe de connaissances dynamique et simulation de scénarios What-If.",
+        concept_title: 'La convergence Second Cerveau × Jumeau Numérique',
+        concept_desc: "Passer d'un système de prise de notes statique à une réplique dynamique et prédictive de l'activité intellectuelle.",
+        col1_label: '01 • CONTEXTE',
+        col1_title: 'Limites du Second Cerveau',
+        col1_body: "Les outils classiques (Obsidian, Notion, RAG statique) excellent pour stocker et retrouver des notes, mais restent purement passifs : ils ignorent le facteur temps, l'énergie cognitive disponible et l'évolution réelle des projets.",
+        col2_label: '02 • APPROCHE HYBRIDE',
+        col2_title: 'Modélisation Temporelle & Graphe',
+        col2_body: "Coupler un graphe de connaissances sémantique aux principes d'un Digital Twin industriel : chaque note, commit et session de travail alimente des séries temporelles (LSTM/Transformer) modélisant la charge mentale et la vélocité.",
+        col3_label: '03 • VALEUR AJOUTÉE',
+        col3_title: 'Anticipation & Décision What-If',
+        col3_body: "Détecter précocement les dérives (dispersion multi-projets, risque de surcharge) et simuler l'impact d'une décision avant de l'exécuter, appuyé par un agent LLM aligné sur l'historique personnel.",
+        arch_title: 'Architecture Technique End-to-End',
+        arch_desc: 'Pipeline hybride combinant traitement asynchrone MLOps et restitution interactive légère sur GitHub Pages.',
+        brick1_title: 'Ingestion & Signaux',
+        brick1_desc: "Collecte automatisée des notes Markdown, commits Git, logs d'activité et métriques temporelles de focus/temps.",
+        brick2_title: 'Représentation & Modélisation',
+        brick2_desc: 'Indexation vectorielle (Embeddings), construction du Graphe de connaissances et encodage séquentiel LSTM / Transformer.',
+        brick3_title: 'Moteur de Simulation & Agent',
+        brick3_desc: "Prédiction d'état cognitif à N semaines, détection d'anomalies de charge et agent LLM aligné sur le graphe personnel.",
+        brick4_title: 'Déploiement Hybride',
+        brick4_desc: 'Pipeline automatisé CI/CD générant les états pré-calculés exposés sur une interface statique légère sur GitHub Pages.',
+        sim_title: 'Simulateur Interactif « What-If »',
+        sim_live_badge: 'Démo Live',
+        sim_desc: "Testez l'impact d'une décision sur la trajectoire cognitive et la vélocité de livraison sur un horizon de 6 semaines.",
+        scen0_tag: 'SCÉNARIO 01 • OPTIMAL',
+        scen0_title: 'État Nominal (Rythme équilibré)',
+        scen1_tag: 'SCÉNARIO 02 • INTENSIF',
+        scen1_title: 'Sprint R&D IA intensif (+12h/sem sur un modèle LLM)',
+        scen2_tag: 'SCÉNARIO 03 • CRITIQUE',
+        scen2_title: 'Dispersion multi-projets (4 sujets en parallèle)',
+        chart_header: 'Projection Temporelle (6 Semaines)',
+        legend_load: 'Charge Cognitive',
+        legend_vel: 'Vélocité de Livraison',
+        kpi_focus: 'Indice de Focus',
+        kpi_risk: 'Risque de Surcharge',
+        kpi_graph: 'Connexions de Graphe activées',
+        ai_rec_header: 'Recommandation du Jumeau IA',
+        ai_action_label: 'Action suggérée :',
+        road_title: "Roadmap & État d'Avancement",
+        road_desc: 'Développement itératif orienté production et observabilité.',
+        phase1_title: 'Phase 1 : Graphe de Connaissances & Ingestion',
+        status_done: 'Terminé',
+        phase1_desc: "Structuration des notes Markdown, extraction d'entités, génération d'embeddings et synchronisation automatisée des logs d'activité Git.",
+        phase2_title: 'Phase 2 : Modèle Temporel LSTM / Transformer',
+        status_wip: 'En cours',
+        phase2_desc: 'Entraînement sur séries temporelles multivariées pour modéliser la charge cognitive, détecter les dérives et calibrer les prédictions à 6 semaines.',
+        phase3_title: 'Phase 3 : Simulateur What-If & Agent Public',
+        status_next: 'Planifié',
+        phase3_desc: "Déploiement de l'agent conversationnel GraphRAG sur interface statique GitHub Pages avec mode démo interactif pour recruteurs et clients.",
+        apps_title: 'Applications Concrètes',
+        apps_desc: 'Du pilotage personnel au transfert de savoir en entreprise.',
+        app1_title: 'Productivité & R&D Personnelle',
+        app1_desc: "Arbitrer entre apprentissage profond (IA/Data) et exécution projet tout en préservant l'équilibre cognitif.",
+        app2_title: 'Gestion de Projets Complexes',
+        app2_desc: "Anticiper les goulots d'étranglement techniques et simuler l'ajout de nouvelles briques fonctionnelles avant engagement.",
+        app3_title: 'Capitalisation de Savoir (Enterprise Twin)',
+        app3_desc: "Modéliser l'expertise technique d'une équipe Data/IA pour accélérer l'onboarding et éviter la perte de connaissances critiques.",
+        apps_cta: 'Retourner sur mon Portfolio →',
+        footer_sub: 'Étude de cas Cognitive Digital Twin',
+        footer_portfolio: '← Portfolio principal',
+        weeks: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6']
+      },
+      en: {
+        nav_concept: 'Concept',
+        nav_arch: 'Architecture',
+        nav_sim: 'Simulator',
+        nav_roadmap: 'Roadmap',
+        nav_portfolio: '← Portfolio',
+        hero_meta: '2026 • R&D & AI Architecture — By Rym',
+        hero_title: 'Cognitive Digital Twin: Second Brain × Digital Twin',
+        hero_subtitle: 'Predictive cognitive state modeling, dynamic knowledge graph, and What-If scenario simulation.',
+        concept_title: 'Converging Second Brain × Digital Twin',
+        concept_desc: 'Moving from a static note-taking vault to a living, temporal, and predictive replica of intellectual activity.',
+        col1_label: '01 • CONTEXT',
+        col1_title: 'Limits of a Traditional Second Brain',
+        col1_body: 'Standard tools (Obsidian, Notion, static RAG) excel at storing and retrieving notes, yet remain purely passive: they ignore time dynamics, available cognitive energy, and real project momentum.',
+        col2_label: '02 • HYBRID APPROACH',
+        col2_title: 'Temporal Modeling & Knowledge Graph',
+        col2_body: 'Coupling a semantic knowledge graph with industrial Digital Twin principles: every note, commit, and work session feeds multivariate time-series (LSTM/Transformer) modeling cognitive load and velocity.',
+        col3_label: '03 • ADDED VALUE',
+        col3_title: 'Anticipation & What-If Decisions',
+        col3_body: 'Early detection of cognitive drift (multi-project context switching, overload risk) and pre-execution decision simulation backed by an LLM agent aligned with personal history.',
+        arch_title: 'End-to-End Technical Architecture',
+        arch_desc: 'Hybrid pipeline combining asynchronous MLOps processing with lightweight interactive rendering on GitHub Pages.',
+        brick1_title: 'Ingestion & Signals',
+        brick1_desc: 'Automated collection of Markdown notes, Git commits, activity logs, and temporal focus/time metrics.',
+        brick2_title: 'Representation & Modeling',
+        brick2_desc: 'Vector indexing (Embeddings), Knowledge Graph construction, and LSTM / Transformer sequential encoding.',
+        brick3_title: 'Simulation Engine & Agent',
+        brick3_desc: 'N-week cognitive state forecasting, workload anomaly detection, and GraphRAG LLM agent.',
+        brick4_title: 'Hybrid Deployment',
+        brick4_desc: 'Automated CI/CD pipeline generating pre-computed states served on a lightweight static web interface on GitHub Pages.',
+        sim_title: 'Interactive "What-If" Simulator',
+        sim_live_badge: 'Live Demo',
+        sim_desc: 'Test the impact of a strategic decision on cognitive load and delivery velocity over a 6-week horizon.',
+        scen0_tag: 'SCENARIO 01 • OPTIMAL',
+        scen0_title: 'Nominal State (Balanced pace)',
+        scen1_tag: 'SCENARIO 02 • INTENSIVE',
+        scen1_title: 'Intensive AI R&D Sprint (+12h/wk on an LLM model)',
+        scen2_tag: 'SCENARIO 03 • CRITICAL',
+        scen2_title: 'Multi-project dispersion (4 parallel tracks)',
+        chart_header: 'Temporal Forecast (6 Weeks)',
+        legend_load: 'Cognitive Load',
+        legend_vel: 'Delivery Velocity',
+        kpi_focus: 'Focus Index',
+        kpi_risk: 'Overload Risk',
+        kpi_graph: 'Activated Graph Connections',
+        ai_rec_header: 'AI Twin Recommendation',
+        ai_action_label: 'Suggested action:',
+        road_title: 'Roadmap & Current Progress',
+        road_desc: 'Iterative development built for production readiness and observability.',
+        phase1_title: 'Phase 1: Knowledge Graph & Ingestion',
+        status_done: 'Completed',
+        phase1_desc: 'Markdown note structuring, entity extraction, embedding generation, and automated Git activity log synchronization.',
+        phase2_title: 'Phase 2: LSTM / Transformer Temporal Model',
+        status_wip: 'In Progress',
+        phase2_desc: 'Training on multivariate time-series to model cognitive load, detect drift, and calibrate 6-week forecasts.',
+        phase3_title: 'Phase 3: What-If Simulator & Public Agent',
+        status_next: 'Planned',
+        phase3_desc: 'Deploying the conversational GraphRAG agent on a static GitHub Pages interface with interactive demo mode for recruiters and clients.',
+        apps_title: 'Real-World Applications',
+        apps_desc: 'From personal R&D steering to enterprise knowledge retention.',
+        app1_title: 'Personal R&D & Productivity',
+        app1_desc: 'Balancing deep technical learning (AI/Data) with project execution while preserving cognitive sustainability.',
+        app2_title: 'Complex Project Management',
+        app2_desc: 'Anticipating technical bottlenecks and simulating new feature tracks before committing engineering bandwidth.',
+        app3_title: 'Enterprise Knowledge Twin',
+        app3_desc: 'Modeling Data/AI engineering team expertise to accelerate onboarding and prevent critical knowledge loss.',
+        apps_cta: 'Back to my Portfolio →',
+        footer_sub: 'Cognitive Digital Twin Case Study',
+        footer_portfolio: '← Main Portfolio',
+        weeks: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6']
+      }
+    };
+
+    // Données des 3 scénarios du simulateur (valeurs en % de 0 à 100 sur 6 semaines)
+    const scenarios = [
+      {
+        // Scénario 0 : État Nominal
+        load: [52, 55, 58, 56, 60, 58],
+        velocity: [68, 72, 76, 80, 82, 85],
+        loadColor: '#18181B',
+        focus: 88,
+        focusBarColor: 'bg-emerald-500',
+        riskPct: 18,
+        riskBarColor: 'bg-emerald-500',
+        riskTextColor: 'text-emerald-600',
+        fr: {
+          riskLabel: 'Faible (18%)',
+          graphLabel: '42 nœuds liés',
+          rec: "Trajectoire stable. La bande passante cognitive permet de consolider les notes d'architecture Data/IA et de maintenir une vélocité régulière sans dette technique.",
+          action: 'Maintenir 2 blocs Deep Work / jour'
+        },
+        en: {
+          riskLabel: 'Low (18%)',
+          graphLabel: '42 linked nodes',
+          rec: 'Stable trajectory. Cognitive bandwidth allows consolidating Data/AI architecture notes while sustaining steady delivery velocity without technical debt.',
+          action: 'Maintain 2 Deep Work blocks / day'
+        }
+      },
+      {
+        // Scénario 1 : Sprint R&D IA intensif
+        load: [62, 76, 84, 88, 82, 74],
+        velocity: [70, 82, 89, 86, 78, 81],
+        loadColor: '#D97706',
+        focus: 79,
+        focusBarColor: 'bg-amber-500',
+        riskPct: 54,
+        riskBarColor: 'bg-amber-500',
+        riskTextColor: 'text-amber-600',
+        fr: {
+          riskLabel: 'Modéré (54%)',
+          graphLabel: '68 nœuds liés (Cluster LLM & RAG)',
+          rec: "Pic de charge détecté en S3-S4 (+28% vs baseline). Forte accélération sur le fine-tuning et l'évaluation du modèle LLM, mais risque de fatigue décisionnelle en semaine 5 sans récupération.",
+          action: 'Planifier 48h de consolidation en S4'
+        },
+        en: {
+          riskLabel: 'Moderate (54%)',
+          graphLabel: '68 linked nodes (LLM & RAG Cluster)',
+          rec: 'Load peak detected in W3-W4 (+28% vs baseline). Strong acceleration on LLM fine-tuning and evaluation, but risk of decision fatigue by week 5 without recovery.',
+          action: 'Schedule 48h consolidation in W4'
+        }
+      },
+      {
+        // Scénario 2 : Dispersion multi-projets
+        load: [68, 82, 91, 95, 94, 96],
+        velocity: [65, 58, 49, 42, 38, 35],
+        loadColor: '#E11D48',
+        focus: 41,
+        focusBarColor: 'bg-rose-500',
+        riskPct: 89,
+        riskBarColor: 'bg-rose-500',
+        riskTextColor: 'text-rose-600',
+        fr: {
+          riskLabel: 'Élevé (89%)',
+          graphLabel: '19 nœuds fragmentés',
+          rec: "Alerte de saturation cognitive : le changement de contexte entre 4 sujets parallèles fait chuter la vélocité de -46% dès S3. Le graphe de connaissances se fragmente.",
+          action: 'Geler 2 sujets secondaires pendant 14j'
+        },
+        en: {
+          riskLabel: 'High (89%)',
+          graphLabel: '19 fragmented nodes',
+          rec: 'Cognitive saturation alert: context switching across 4 parallel tracks drops delivery velocity by -46% by W3. Knowledge graph shows fragmentation.',
+          action: 'Freeze 2 secondary tracks for 14 days'
+        }
+      }
+    ];
+
+    // Coordonnées X fixes pour les 6 semaines dans le SVG (viewBox 540x230)
+    const xCoords = [60, 148, 236, 324, 412, 500];
+    // Conversion pourcentage (0-100) vers coordonnée Y SVG (195 = 0%, 25 = 100%)
+    function pctToY(pct) {
+      return Math.round(195 - (pct / 100) * 170);
+    }
+
+    // Génération d'une courbe lissée (Cubic Bezier)
+    function buildSmoothPath(points) {
+      if (!points.length) return '';
+      let d = `M ${points[0].x} ${points[0].y}`;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i];
+        const p1 = points[i + 1];
+        const midX = (p0.x + p1.x) / 2;
+        d += ` C ${midX} ${p0.y}, ${midX} ${p1.y}, ${p1.x} ${p1.y}`;
+      }
+      return d;
+    }
+
+    // Mise à jour visuelle du simulateur
+    function renderSimulator() {
+      const data = scenarios[currentScenario];
+      const langData = data[currentLang];
+
+      // 1. Style des boutons de scénario
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById(`scen-btn-${i}`);
+        if (i === currentScenario) {
+          btn.className = 'text-left p-4 rounded-2xl border-2 border-[#18181B] bg-[#FAFAFA] transition-all shadow-xs';
+        } else {
+          btn.className = 'text-left p-4 rounded-2xl border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] transition-all';
+        }
+      }
+
+      // 2. Calcul des points SVG
+      const loadPoints = data.load.map((val, idx) => ({ x: xCoords[idx], y: pctToY(val) }));
+      const velPoints = data.velocity.map((val, idx) => ({ x: xCoords[idx], y: pctToY(val) }));
+
+      const loadPathD = buildSmoothPath(loadPoints);
+      const velPathD = buildSmoothPath(velPoints);
+
+      const lineLoad = document.getElementById('line-load');
+      const lineVel = document.getElementById('line-vel');
+      const areaLoad = document.getElementById('area-load');
+      const areaVel = document.getElementById('area-vel');
+      const legendDot = document.getElementById('legend-load-dot');
+
+      lineLoad.setAttribute('d', loadPathD);
+      lineLoad.setAttribute('stroke', data.loadColor);
+      legendDot.style.backgroundColor = data.loadColor;
+
+      lineVel.setAttribute('d', velPathD);
+
+      areaLoad.setAttribute('d', `${loadPathD} L ${xCoords[5]} 195 L ${xCoords[0]} 195 Z`);
+      areaVel.setAttribute('d', `${velPathD} L ${xCoords[5]} 195 L ${xCoords[0]} 195 Z`);
+
+      // Points SVG
+      const dotsLoadGroup = document.getElementById('dots-load');
+      const dotsVelGroup = document.getElementById('dots-vel');
+
+      dotsLoadGroup.innerHTML = loadPoints
+        .map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="${data.loadColor}" stroke="#FFFFFF" stroke-width="1.5" />`)
+        .join('');
+
+      dotsVelGroup.innerHTML = velPoints
+        .map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5" />`)
+        .join('');
+
+      // 3. Mise à jour des KPI
+      document.getElementById('val-focus').textContent = `${data.focus}%`;
+      const barFocus = document.getElementById('bar-focus');
+      barFocus.style.width = `${data.focus}%`;
+      barFocus.className = `progress-bar-fill h-full rounded-full ${data.focusBarColor}`;
+
+      const valRisk = document.getElementById('val-risk');
+      valRisk.textContent = langData.riskLabel;
+      valRisk.className = `font-bold ${data.riskTextColor}`;
+
+      const barRisk = document.getElementById('bar-risk');
+      barRisk.style.width = `${data.riskPct}%`;
+      barRisk.className = `progress-bar-fill h-full rounded-full ${data.riskBarColor}`;
+
+      document.getElementById('val-graph').textContent = langData.graphLabel;
+
+      // 4. Recommandation IA
+      document.getElementById('ai-rec-text').textContent = langData.rec;
+      document.getElementById('ai-action-val').textContent = langData.action;
+    }
+
+    // Sélection d'un scénario
+    function selectScenario(index) {
+      currentScenario = index;
+      renderSimulator();
+    }
+
+    // Changement de langue FR / EN
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+
+      // Mise à jour visuelle du toggle pilule FR / EN
+      const btnFr = document.getElementById('btn-fr');
+      const btnEn = document.getElementById('btn-en');
+
+      if (lang === 'fr') {
+        btnFr.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition-all bg-white text-[#18181B] shadow-sm';
+        btnEn.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition-all text-zinc-300 hover:text-white';
+      } else {
+        btnEn.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition-all bg-white text-[#18181B] shadow-sm';
+        btnFr.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition-all text-zinc-300 hover:text-white';
+      }
+
+      // Traduction de tous les éléments marqués data-i18n
+      const dict = i18n[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) {
+          el.textContent = dict[key];
+        }
+      });
+
+      // Mise à jour des labels S1..S6 / W1..W6 du graphique
+      const xLabels = document.getElementById('chart-x-labels').querySelectorAll('text');
+      dict.weeks.forEach((label, idx) => {
+        if (xLabels[idx]) xLabels[idx].textContent = label;
+      });
+
+      // Re-rendu des textes dynamiques du simulateur
+      renderSimulator();
+    }
+
+    // Initialisation au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      setLanguage('fr');
+    });
+  </script>
+</body>
+</html>
